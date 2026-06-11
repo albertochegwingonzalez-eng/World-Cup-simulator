@@ -1,0 +1,156 @@
+package com.worldcup.ui;
+
+import com.worldcup.ui.controller.*;
+import javafx.application.Application;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.*;
+import javafx.stage.Stage;
+
+/**
+ * Main JavaFX Application.
+ *
+ * Shell: persistent sidebar (220px) + content pane.
+ * Controllers are lazy-loaded on first navigation and cached.
+ */
+public class MainApp extends Application {
+
+    private BorderPane root;
+    private Button activeNavBtn;
+
+    private DashboardController   dashboardCtrl;
+    private TeamsController       teamsCtrl;
+    private MatchSimController    matchSimCtrl;
+    private GroupsController      groupsCtrl;
+    private TournamentController  tournamentCtrl;
+    private MonteCarloController  monteCarloCtrl;
+    private HistoryController     historyCtrl;
+
+    // Navigation buttons (kept as fields so setActive() can reference them)
+    private Button btnDash, btnTeams, btnMatch, btnGroups,
+                   btnTournament, btnMC, btnHistory;
+
+    @Override
+    public void start(Stage stage) {
+        root = new BorderPane();
+        root.setLeft(buildSidebar());
+        showDashboard();
+
+        Scene scene = new Scene(root, 1200, 760);
+        scene.getStylesheets().add(
+                getClass().getResource("/css/style.css").toExternalForm());
+
+        stage.setTitle("⚽ Simulador de Copa del Mundo");
+        stage.setScene(scene);
+        stage.setMinWidth(1000);
+        stage.setMinHeight(640);
+        stage.show();
+    }
+
+    // ── Sidebar ────────────────────────────────────────────────────────────
+
+    private VBox buildSidebar() {
+        VBox sb = new VBox();
+        sb.getStyleClass().add("sidebar");
+
+        Label logo = new Label("⚽ Mundial");
+        logo.getStyleClass().add("sidebar-logo");
+        Label sub  = new Label("Simulador Estadístico");
+        sub.getStyleClass().add("sidebar-subtitle");
+
+        btnDash       = nav("🏠  Inicio",           this::showDashboard);
+        btnTeams      = nav("🌍  Selecciones",       this::showTeams);
+        btnMatch      = nav("⚽  Simular Partido",   this::showMatch);
+        btnGroups     = nav("📋  Fase de Grupos",    this::showGroups);
+        btnTournament = nav("🏆  Torneo Completo",   this::showTournament);
+        btnMC         = nav("🎲  Monte Carlo",        this::showMonteCarlo);
+        btnHistory    = nav("📊  Historial",          this::showHistory);
+
+        setActive(btnDash);
+
+        sb.getChildren().addAll(
+                logo, sub,
+                section("PRINCIPAL"),
+                btnDash, btnTeams,
+                section("SIMULACIONES"),
+                btnMatch, btnGroups, btnTournament, btnMC,
+                section("DATOS"),
+                btnHistory
+        );
+        return sb;
+    }
+
+    private Button nav(String text, Runnable action) {
+        Button b = new Button(text);
+        b.getStyleClass().add("nav-button");
+        b.setOnAction(e -> { action.run(); setActive(b); });
+        return b;
+    }
+
+    private void setActive(Button b) {
+        if (activeNavBtn != null)
+            activeNavBtn.getStyleClass().remove("nav-button-active");
+        b.getStyleClass().add("nav-button-active");
+        activeNavBtn = b;
+    }
+
+    private Label section(String text) {
+        Label l = new Label(text);
+        l.getStyleClass().add("section-label");
+        l.setPadding(new Insets(16, 16, 4, 16));
+        return l;
+    }
+
+    // ── Navigation targets ─────────────────────────────────────────────────
+
+    private void showDashboard() {
+        if (dashboardCtrl == null) dashboardCtrl = new DashboardController(this);
+        show(dashboardCtrl.getView(), btnDash);
+    }
+
+    private void showTeams() {
+        if (teamsCtrl == null) teamsCtrl = new TeamsController();
+        show(teamsCtrl.getView(), btnTeams);
+    }
+
+    private void showMatch() {
+        if (matchSimCtrl == null) matchSimCtrl = new MatchSimController();
+        show(matchSimCtrl.getView(), btnMatch);
+    }
+
+    private void showGroups() {
+        if (groupsCtrl == null) groupsCtrl = new GroupsController();
+        show(groupsCtrl.getView(), btnGroups);
+    }
+
+    private void showTournament() {
+        if (tournamentCtrl == null) tournamentCtrl = new TournamentController();
+        show(tournamentCtrl.getView(), btnTournament);
+    }
+
+    private void showMonteCarlo() {
+        if (monteCarloCtrl == null) monteCarloCtrl = new MonteCarloController();
+        show(monteCarloCtrl.getView(), btnMC);
+    }
+
+    private void showHistory() {
+        // Refresh on every visit so new matches appear
+        historyCtrl = new HistoryController();
+        show(historyCtrl.getView(), btnHistory);
+    }
+
+    private void show(Node content, Button btn) {
+        root.setCenter(content);
+        if (btn != null) setActive(btn);
+    }
+
+    // ── Public shortcuts (for dashboard quick-action buttons) ──────────────
+
+    public void navigateToMatch()      { showMatch();      setActive(btnMatch); }
+    public void navigateToMonteCarlo() { showMonteCarlo(); setActive(btnMC);    }
+
+    public static void main(String[] args) { launch(args); }
+}
